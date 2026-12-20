@@ -1,0 +1,33 @@
+name: Update job list
+on:
+  schedule:
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-job-list-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/github-lists/build-readme.mjs
+        env:
+          LIST_ID: remote-marketing
+      - name: Commit changed README
+        run: |
+          git add -- README.md
+          if ! git diff --cached --quiet -- README.md; then
+            git config user.name "Leverage Jobs Bot"
+            git config user.email "leverage-jobs-bot@users.noreply.github.com"
+            git commit -m "Update daily job list" -- README.md
+            git push
+          fi
